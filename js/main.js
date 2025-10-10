@@ -90,15 +90,6 @@ scoreDisplay.style.color = '#ffffff'; // Blanco
 scoreDisplay.style.fontWeight = 'bold';
 floatingText.appendChild(scoreDisplay);
 
-// Agregar título del demo
-const demoTitle = document.createElement('div');
-demoTitle.textContent = 'Octree threejs demo - basic collisions with static triangle mesh';
-demoTitle.style.fontSize = '10px';
-demoTitle.style.color = '#ffffff'; // Blanco
-demoTitle.style.marginBottom = '8px';
-demoTitle.style.fontWeight = 'normal';
-demoTitle.style.opacity = '0.8';
-floatingText.appendChild(demoTitle);
 
 // Agregar instrucciones de control
 const controlInstructions = document.createElement('div');
@@ -107,8 +98,9 @@ controlInstructions.style.color = '#ffffff'; // Blanco
 controlInstructions.style.marginBottom = '8px';
 controlInstructions.style.lineHeight = '1.3';
 controlInstructions.innerHTML = `
-  <div style="margin-bottom: 2px;">MOUSE to look around and to throw balls</div>
-  <div>WASD to move and SPACE to jump</div>
+  <div style="margin-bottom: 2px;">RATÓN para mirar alrededor.</div>
+  <div style="margin-bottom: 2px;">WASD para moverse y ESPACIO para saltar.</div>
+  <div>3 y ESPACIO para recoger basura.</div>
 `;
 floatingText.appendChild(controlInstructions);
 
@@ -426,6 +418,20 @@ function loadAnimations() {
       animations.hipHop.setEffectiveWeight(1.0);
       configureAnimationForBonesOnly(animations.hipHop);
       console.log('Hip Hop Dancing animation loaded');
+    }
+  });
+  
+  // Cargar Detenido (animación por defecto)
+  animationLoader.load('detenido.fbx', (detenidoAnim) => {
+    if (detenidoAnim.animations && detenidoAnim.animations.length > 0) {
+      animations.detenido = mixer.clipAction(detenidoAnim.animations[0]);
+      animations.detenido.setLoop(THREE.LoopRepeat);
+      animations.detenido.setEffectiveWeight(1.0);
+      configureAnimationForBonesOnly(animations.detenido);
+      console.log('Detenido animation loaded');
+      
+      // Establecer como animación por defecto
+      playAnimation('detenido');
     }
   });
   
@@ -1371,7 +1377,12 @@ document.addEventListener('keydown', (event) => {
       playAnimation('gathering');
     }
   } else if (event.code === 'Space') {
-    playAnimation('jump');
+    // Recoger basura si está cerca, sino hacer salto
+    if (isNearTrash) {
+      collectTrash();
+    } else {
+      playAnimation('jump');
+    }
   }
 });
 
@@ -1527,9 +1538,9 @@ function controls(deltaTime) {
       }
     }
   } else {
-    // Si no hay movimiento, detener animaciones de movimiento
+    // Si no hay movimiento, reproducir animación detenido
     if (currentAnimation && (currentAnimation === animations.walking || currentAnimation === animations.jogging)) {
-      stopAnimation();
+      playAnimation('detenido');
     }
   }
   
